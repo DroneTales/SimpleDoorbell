@@ -1,19 +1,19 @@
-# Умный дверной звонок для Apple Home
+# Smart Doorbell for Apple Home
 
-Здесь вы найдете прошивку для умного дверного звонка, совместимого с Apple Home. Если у вас возникнут какие либо вопросы, смело задавайте их в моем [телеграм канале](t.me/drone_tales).  
- 
-**Используемые компоненты**
+Here you will find the firmware for a smart doorbell compatible with Apple Home. If you have any questions, feel free to ask them in my [Telegram channel](t.me/drone_tales).
 
-- Беспроводной дверной звонок - 1 шт.
-- ESP32C3FN4 Super Mini - 1 шт.
-- Блок питания 5V 1A - 1 шт.
+**Components used**
 
-**Используемые библиотеки Arduino**
+- Wireless doorbell - 1 pc.
+- ESP32C3FN4 Super Mini - 1 pc.
+- 5V 1A power supply - 1 pc.
+
+**Arduino libraries used**
 
 - esp32 by Espressif Systems (board)
 - HomeSpan
- 
-**Настройки Arduino IDE**
+
+**Arduino IDE settings**
 
 - Board: ESP32C3 Dev BModule
 - ESP CDC On Boot: Enabled
