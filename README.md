@@ -1,6 +1,6 @@
 # Smart Doorbell for Apple Home
 
-Here you will find the firmware for a smart doorbell compatible with Apple Home. If you have any questions, feel free to ask them in my [Telegram channel](t.me/drone_tales).
+Here you will find the firmware for a smart doorbell compatible with Apple Home. If you have any questions, feel free to ask them in my [Telegram channel](https://t.me/drone_tales).
 
 **Components used**
 
