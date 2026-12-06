@@ -8,7 +8,7 @@ Turn an inexpensive 433 MHz wireless doorbell into a native **Apple HomeKit** do
 
 The doorbell appears in Apple Home as a real doorbell: your iPhone gets a doorbell notification, and a HomePod can play the doorbell sound. The original chime remains available and can be enabled or muted from the Home app. There is no camera and no video stream — for the camera variant, see [VideoDoorbell](https://github.com/DroneTales/VideoDoorbell).
 
-> **Video walkthrough (Russian):** [Apple Home: Дверной звонок для умного дома. Дешево и сердито](https://youtu.be/UexestUQARw)
+> **Video walkthrough:** [Apple Home: A Smart Doorbell — Cheap and Cheerful](https://youtu.be/UexestUQARw) — Russian audio, English subtitles available.
 
 ## Contents
 
@@ -48,6 +48,7 @@ The ESP32 detects the receiver's ring pulse, reports it to HomeKit, and can trig
 - Standard doorbell notifications on iPhone, iPad and Apple Watch.
 - Optional HomePod doorbell sound, controlled from the Home app.
 - The original chime remains available; it can be enabled or muted remotely and by automation.
+- The chime is played asynchronously in a separate FreeRTOS task, so HomeSpan keeps polling while it sounds.
 - The chime state is stored in NVS and survives reboots.
 - If enabled, the local chime keeps working even when WiFi or HomeKit is unavailable.
 - Small, cheap and open source (GPL-3.0).
@@ -61,7 +62,7 @@ The modification cuts that trace and inserts the ESP32:
 - the radio output becomes an **input** to the ESP (GPIO3);
 - the chime trigger becomes an **output** from the ESP (GPIO10).
 
-The ESP detects the pulse, sends a HomeKit doorbell event and — if the sound switch is on — drives GPIO10 for 250 ms to play the original chime. The chime chip then plays its melody as usual.
+The ESP detects the pulse and sends a HomeKit doorbell event. If the sound switch is on, a background task drives GPIO10 for 250 ms to play the original chime; the chime chip then plays its melody as usual.
 
 ```
 wireless button ──433 MHz──► receiver radio ──[cut trace]──► chime trigger ──► sound chip ──► speaker
@@ -179,15 +180,18 @@ Behaviour:
 
 - The local chime switch is **off by default** after flashing or a factory reset. Turn it on in the Home app to hear the original chime.
 - The switch state is stored in NVS and survives reboots.
-- Repeated presses while a ring is being processed (up to about 0.3 s) are ignored by design, to avoid notification spam.
+- A valid ring is a HIGH pulse of at least `BELL_BUTTON_SIGNAL_DURATION` (500 ms); shorter pulses are ignored as noise.
+- The chime is played by a separate task, so HomeSpan keeps polling while it sounds.
 - The HomeKit event is sent on every ring regardless of the chime switch.
+- Repeated valid rings are processed independently; they are not debounced by the chime.
 
 ### Firmware structure
 
 - `Doorbell` — HomeKit `Service::Doorbell` with a `ProgrammableSwitchEvent` characteristic.
 - `DoorbellSwitch` — HomeKit `Service::Switch`; stores the local chime setting in NVS.
-- `RingInterrupt()` — GPIO3 interrupt handler; measures the pulse and ignores noise shorter than `BELL_BUTTON_SIGNAL_DURATION`.
-- `loop()` — sends the HomeKit event and pulses GPIO10 when the chime is enabled.
+- `RingInterrupt()` — GPIO3 interrupt handler; measures the pulse, ignores noise shorter than `BELL_BUTTON_SIGNAL_DURATION`, and notifies the chime task.
+- `DoorbellSignalTask()` — FreeRTOS task; waits for a notification and pulses GPIO10 for 250 ms when the chime is enabled.
+- `loop()` — sends the HomeKit doorbell event; the chime itself is handled by the task.
 
 ### Pairing code
 
@@ -286,7 +290,6 @@ For diagnostics, connect USB and open a serial terminal at **115200** baud. Home
 - The receiver is a 3 V board; the ESP32-C3 is not 5 V tolerant.
 - The local chime is off by default after flashing or a factory reset.
 - The pairing code is compiled into the firmware; edit the sketch for a permanent change.
-- Repeated presses while a ring is being processed (up to about 0.3 s) are ignored by design.
 - Remote access requires a home hub (HomePod or Apple TV); the HomePod doorbell sound requires a HomePod.
 - This is a DIY project, not an Apple-certified HomeKit accessory.
 - The setup access point and the control button are provided by HomeSpan; see its documentation for more options.
@@ -307,7 +310,7 @@ For diagnostics, connect USB and open a serial terminal at **115200** baud. Home
 
 ## See also
 
-- [Video walkthrough (Russian)](https://youtu.be/UexestUQARw)
+- [Video walkthrough](https://youtu.be/UexestUQARw) — English subtitles available.
 - [VideoDoorbell](https://github.com/DroneTales/VideoDoorbell) — the camera variant
 - [HomeSpan](https://github.com/HomeSpan/HomeSpan) — HomeKit implementation for ESP32
 - [Telegram channel](https://t.me/drone_tales)

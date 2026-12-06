@@ -51,9 +51,12 @@ constexpr uint32_t BELL_SIGNAL_DURATION = 250;
 
 // The doorbell sound enabling flag. True if the doorbell sound is enabled. False if
 // the doorbell sound is disabled.
-bool SoundEnabled = true;
+volatile bool SoundEnabled = true;
 // The doorbell ringing state. True if the ring signal was received. False otherwise.
 volatile bool IsRinging = false;
+
+// The doorbell signal processing task handle.
+TaskHandle_t DoorbellSignalTaskHandle = nullptr;
 
 // The doorbell event object.
 SpanCharacteristic* DoorbellEvent = nullptr;
@@ -141,6 +144,33 @@ void IRAM_ATTR RingInterrupt()
         uint32_t CurrentMillis = millis(); // We need this to be able to use unsigned values.
         // Set ringing flag if pulse duration is correct.
         IsRinging = ((CurrentMillis - LastMillis) >= BELL_BUTTON_SIGNAL_DURATION);
+        if (IsRinging)
+            // Notify signal task about new event.
+            xTaskNotifyFromISR(DoorbellSignalTaskHandle, 0, eNoAction, NULL);
+    }
+}
+
+/**************************************************************************************/
+
+
+/**************************************************************************************/
+/*                                     Ring  task                                     */
+
+// Doorbell signal processing task function.
+void DoorbellSignalTask(void* pvParameters)
+{
+    while (true)
+    {
+        xTaskNotifyWait(0, 0, nullptr, portMAX_DELAY);
+
+        // Once notification send and the doorbell sound is enabled we can
+        // play the doorbell sound.
+        if (SoundEnabled)
+        {
+            digitalWrite(BELL_SIGNAL_PIN, HIGH);
+            delay(BELL_SIGNAL_DURATION);
+            digitalWrite(BELL_SIGNAL_PIN, LOW);
+        }
     }
 }
 
@@ -208,6 +238,10 @@ void setup()
     new Characteristic::Name("Simple Doorbell Sound Switch");
     new DoorbellSwitch();
 
+    // Create and start doorbell signal processing tasks.
+    xTaskCreate(DoorbellSignalTask, "Doorbell Signal Task", 2048, nullptr,
+        tskIDLE_PRIORITY + 1, &DoorbellSignalTaskHandle);
+
     // Attached the interrupt to the ring signal pin.
     attachInterrupt(BELL_BUTTON_PIN, RingInterrupt, CHANGE);
 }
@@ -215,39 +249,17 @@ void setup()
 // Arduino main loop.
 void loop()
 {
-    // We need to copy the ring indicator. We need it because the IsRinging may change
-    // right in the middle of the routine.
-    bool RingDetected = IsRinging;
-
-    // If ring was detected (interrupt happened) after those statements then it
-    // will be processed on next iteration because the IsRinging flag will be set
-    // to True.
-    
     // If ring was detected and notification is enabled...
-    if (RingDetected)
+    if (IsRinging)
+    {
         // Notify HomeKit about doorbell ring.
         DoorbellEvent->setVal(SpanButton::SINGLE);
+        // Reset flag so we can process next event.
+        IsRinging = false;
+    }
 
     // Now process the HomeSpan messages.
     homeSpan.poll();
-
-    // If ring was not detected then we can exit. If the ringing flag was changed
-    // we find it on next iteration.
-    if (!RingDetected)
-        return;
-
-    // We are here only if ring was detected. So check the sound enabling flag
-    // and if set then play the sound.
-    if (SoundEnabled)
-    {
-        digitalWrite(BELL_SIGNAL_PIN, HIGH);
-        delay(BELL_SIGNAL_DURATION);
-        digitalWrite(BELL_SIGNAL_PIN, LOW);
-    }
-
-    // Here we can reset the ringing flag. Doing it here prevents from
-    // multiple ring detection and makes it more stable.
-    IsRinging = false;
 }
 
 /**************************************************************************************/
