@@ -1,7 +1,3 @@
-<p align="center">
-  <img width="100%" alt="Simple Doorbell for Apple Home" src=".github/social-preview.png" />
-</p>
-
 # Simple Doorbell for Apple Home
 
 ![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -13,6 +9,10 @@ Turn an inexpensive 433 MHz wireless doorbell into a native **Apple HomeKit** do
 The doorbell appears in Apple Home as a real doorbell: your iPhone gets a doorbell notification, and a HomePod can play the doorbell sound. The original chime remains available and can be enabled or muted from the Home app. There is no camera and no video stream — for the camera variant, see [VideoDoorbell](https://github.com/DroneTales/VideoDoorbell).
 
 > **Video walkthrough:** [Apple Home: A Smart Doorbell — Cheap and Cheerful](https://youtu.be/UexestUQARw) — Russian audio, English subtitles available.
+
+<p align="center">
+  <img width="100%" alt="Simple Doorbell for Apple Home" src=".github/social-preview.png" />
+</p>
 
 ## Contents
 
