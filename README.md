@@ -1,3 +1,7 @@
+<p align="center">
+  <img width="100%" alt="Simple Doorbell for Apple Home" src=".github/social-preview.png" />
+</p>
+
 # Simple Doorbell for Apple Home
 
 ![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)
