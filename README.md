@@ -117,6 +117,8 @@ Notes:
 - The receiver is a 3 V board. Do not power it from 5 V.
 - ESP32-C3 GPIOs are 3.3 V and are not 5 V tolerant. If your receiver is a 5 V board, power it from 5 V and add a divider on the signal; never connect its output directly to GPIO3.
 - The cut trace is essential: without it, the radio still triggers the chime directly and the ESP cannot mute it.
+- Check the chime trigger path before soldering GPIO10. If the transistor base is driven without a series resistor, add one (about 1 kΩ) in series to limit the base current. If the receiver already has a resistor between the cut and the base, do not add a second one.
+- GPIO10 floats until `setup()` configures it as an output. If the chime clicks briefly at power-up, add a 10 kΩ pull-down from GPIO10 to GND.
 - Keep the 433 MHz antenna away from the ESP32 antenna and metal parts; test the range after assembly.
 
 ## Firmware
