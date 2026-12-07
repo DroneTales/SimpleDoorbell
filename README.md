@@ -125,7 +125,7 @@ Notes:
 
 The sketch uses HomeSpan 2.x and the ESP32 core. The compiled firmware uses about 1.5 MB of the 2 MB OTA partition (75%) and 51 KB of RAM.
 
-The firmware version is defined once as `FIRMWARE_VERSION` (`1.0.4.0`) and used in every `FirmwareRevision` characteristic. This is the HAP firmware revision exposed to HomeKit controllers. `homeSpan.setSketchVersion()` additionally publishes it in the HomeSpan mDNS record and serial log; it is not a HomeKit value and does not change what the Home app displays. Bump the constant and create a matching git tag/release for each release.
+The firmware version is defined once as `FIRMWARE_VERSION` (`1.0.4.0`) and used in every `FirmwareRevision` characteristic. This is the HAP firmware revision exposed to HomeKit controllers. `homeSpan.setSketchVersion()` additionally publishes it in the HomeSpan mDNS record and serial log; it is not a HomeKit value and does not change what the Home app displays. Bump the constant whenever the firmware changes; users build or download the current sketch from the repository.
 
 ### Flashing
 

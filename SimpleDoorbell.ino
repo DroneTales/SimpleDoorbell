@@ -10,7 +10,7 @@
 //   - Flash Mode: QIO
 //   - Flash Size: 4MB (32Mb)
 //   - JTAG Adapter: Disabled
-//   - Partition Scheme: No FS 4MB (2MB APPx2)
+//   - Partition Scheme: No FS 4MB (2MB APP x2)
 //   - Upload Speed: 921600
 //   - Zigbee Mode: Disabled
 //   - Programmer: Esptool
@@ -29,7 +29,7 @@ const char* const FIRMWARE_VERSION = "1.0.4.0";
 
 
 /**************************************************************************************/
-/*                                  Pins  definition                                  */
+/*                                  Pins definition                                   */
 
 // HomeSpan status LED pin.
 #define STATUS_LED_PIN      GPIO_NUM_8
@@ -88,7 +88,7 @@ struct Doorbell : Service::Doorbell
 
 
 /**************************************************************************************/
-/*                             Virtual  Doorbell switches                             */
+/*                             Virtual Doorbell switches                              */
 
 struct DoorbellSwitch : Service::Switch
 {
@@ -98,7 +98,7 @@ struct DoorbellSwitch : Service::Switch
     {
         // Default is false (bell is turned off) and we store current value in NVS.
         Switch = new Characteristic::On(false, true);
-        // Get current states.
+        // Get the current state.
         SoundEnabled = Switch->getVal();
     }
     
@@ -114,7 +114,7 @@ struct DoorbellSwitch : Service::Switch
 
 
 /**************************************************************************************/
-/*                              Doorbell signal interrup                              */
+/*                              Doorbell signal interrupt                             */
 
 void IRAM_ATTR RingInterrupt()
 {
@@ -172,7 +172,7 @@ void DoorbellSignalTask(void* pvParameters)
     {
         xTaskNotifyWait(0, 0, nullptr, portMAX_DELAY);
 
-        // Once notification send and the doorbell sound is enabled we can
+        // Once a notification is received and the doorbell sound is enabled, we can
         // play the doorbell sound.
         if (SoundEnabled)
         {
@@ -248,8 +248,8 @@ void setup()
     // Configure the Bridge accessory. We do not need to add name as it is taken
     // from the begin() method.
     new SpanAccessory();
-	new Service::AccessoryInformation();
-	new Characteristic::Identify();
+    new Service::AccessoryInformation();
+    new Characteristic::Identify();
     new Characteristic::Manufacturer("DroneTales");
     new Characteristic::SerialNumber(Sn);
     new Characteristic::Model("DroneTales Simple Doorbell");
@@ -277,7 +277,7 @@ void setup()
     new Characteristic::Name("Simple Doorbell Sound Switch");
     new DoorbellSwitch();
 
-    // Create and start doorbell signal processing tasks.
+    // Create and start the doorbell signal processing task.
     BaseType_t Res = xTaskCreate(DoorbellSignalTask, "Doorbell Signal Task",
         2048, nullptr, tskIDLE_PRIORITY + 1, &DoorbellSignalTaskHandle);
     if (Res != pdPASS)

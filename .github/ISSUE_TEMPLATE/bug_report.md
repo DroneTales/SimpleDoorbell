@@ -1,38 +1,40 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: Report a firmware or hardware problem
 title: ''
 labels: ''
 assignees: ''
-
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+**Firmware version**
+`FIRMWARE_VERSION`, Home app, or serial log:
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+**Board and revision**
+ESP32-C3 SuperMini (or another board), board revision:
+
+**HomeSpan and ESP32 core versions**
+
+**Installation / update method**
+- [ ] USB
+- [ ] OTA
+
+**What happened**
+A clear description of the problem.
+
+**Steps to reproduce**
+1.
+2.
+3.
 
 **Expected behavior**
-A clear and concise description of what you expected to happen.
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+**Actual behavior**
 
-**Desktop (please complete the following information):**
- - OS: [e.g. iOS]
- - Browser [e.g. chrome, safari]
- - Version [e.g. 22]
+**Serial log (115200 baud)**
 
-**Smartphone (please complete the following information):**
- - Device: [e.g. iPhone6]
- - OS: [e.g. iOS8.1]
- - Browser [e.g. stock browser, safari]
- - Version [e.g. 22]
+```
+Paste the log here.
+```
 
 **Additional context**
-Add any other context about the problem here.
+Wiring details, receiver model, photos, etc.
