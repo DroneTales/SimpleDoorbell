@@ -51,6 +51,7 @@ The ESP32 detects the receiver's ring pulse, reports it to HomeKit, and can trig
 - The chime is played asynchronously in a separate FreeRTOS task, so HomeSpan keeps polling while it sounds.
 - The chime state is stored in NVS and survives reboots.
 - If enabled, the local chime keeps working even when WiFi or HomeKit is unavailable.
+- OTA firmware updates over WiFi; the default OTA password is `homespan-ota` and can be changed in the sketch.
 - Small, cheap and open source (GPL-3.0).
 
 ## How it works
@@ -138,7 +139,7 @@ Notes:
 | Flash Mode | QIO |
 | Flash Size | 4 MB (32 Mb) |
 | JTAG Adapter | Disabled |
-| Partition Scheme | Huge APP (3 MB No OTA/1 MB SPIFFS) |
+| Partition Scheme | No FS 4MB (2MB APP x2) |
 | Upload Speed | 921600 |
 | Zigbee Mode | Disabled |
 | Programmer | Esptool |
@@ -148,19 +149,19 @@ Notes:
 - **esp32** by Espressif Systems (board support; tested with 3.3.12)
 - **HomeSpan** (tested with 2.1.8; HomeSpan 2.x is required)
 
-Both are available in the Arduino IDE Library Manager. The compiled firmware uses about 1.5 MB of flash and 51 KB of RAM.
+Both are available in the Arduino IDE Library Manager. The compiled firmware uses about 1.5 MB of the 2 MB OTA partition (75%) and 51 KB of RAM.
 
 ### Flashing
 
 1. Open `SimpleDoorbell.ino` in the Arduino IDE.
 2. Select **ESP32C3 Dev Module**, the correct port, and the settings above.
-3. Upload.
+3. Upload over USB. The first installation, and any change of the partition scheme, must be done over USB because the partition table is written over the serial connection.
 4. Open the Serial Monitor at **115200** baud to see HomeSpan logs (optional).
 
 Optional command-line build:
 
 ```bash
-arduino-cli compile --fqbn "esp32:esp32:esp32c3:CDCOnBoot=cdc,CPUFreq=80,FlashMode=qio,FlashSize=4M,PartitionScheme=huge_app,UploadSpeed=921600" .
+arduino-cli compile --fqbn "esp32:esp32:esp32c3:CDCOnBoot=cdc,CPUFreq=80,FlashMode=qio,FlashSize=4M,PartitionScheme=no_fs,UploadSpeed=921600" .
 ```
 
 ### Configuration
@@ -201,9 +202,32 @@ The default code is **512-34-594** (digits `51234594`), set with `homeSpan.setPa
 - HomeSpan also allows changing the code at runtime (setup page or the `S` serial command). This sketch calls `setPairingCode()` on every boot, so the compiled-in code is restored after a reboot. For a permanent change, edit the sketch.
 - During WiFi setup, leave the pairing code field blank to keep the compiled-in code.
 
-### No OTA
+### OTA updates
 
-The selected **Huge APP** partition scheme has no OTA slot, so firmware updates require a USB connection. This is a deliberate trade-off for flash space.
+OTA is enabled with `homeSpan.enableOTA()` in `setup()`, before `homeSpan.begin()`. The sketch uses the **No FS 4MB (2MB APP x2)** partition scheme: two 2 MB application partitions, so OTA writes the inactive one while the current firmware keeps running.
+
+#### Updating over WiFi
+
+1. Power the doorbell and make sure it is connected to the same network as your computer.
+2. In the Arduino IDE, open **Tools → Port** and select the doorbell's **network port**. It appears in the list after the device joins WiFi; it is not a serial port.
+3. Upload the sketch. On the first OTA upload the IDE asks for the OTA password: **`homespan-ota`**. The IDE keeps the password in memory for the rest of the session.
+4. The device reboots into the new firmware. WiFi credentials and HomeKit pairing are preserved.
+
+The first installation — and any change of the partition scheme — must be done over USB, because the partition table is written over the serial connection. OTA also requires the device to be online; if WiFi is unavailable, use USB.
+
+#### Changing the OTA password
+
+The default OTA password is **`homespan-ota`**. To change it in the sketch, pass a password to `enableOTA()` before `homeSpan.begin()`:
+
+```cpp
+homeSpan.enableOTA("my-new-password");
+```
+
+The password must be 1–32 characters. HomeSpan hashes it before use, but the plaintext is still compiled into the firmware; for a secret password, use the HomeSpan CLI `O` command, which stores only a hash in NVS. A password set in the sketch takes precedence over the NVS value and does not change it. The default password is public — change it if the doorbell is on a shared network.
+
+#### Safety checks
+
+With the default `safeLoad` enabled, HomeSpan rejects OTA images that are not HomeSpan sketches. After an OTA reboot, the new sketch must also call `homeSpan.enableOTA()`; if it does not, the device rolls back to the previous firmware. This sketch calls `enableOTA()`, so OTA updates work with these safety checks.
 
 ## HomeKit setup
 
@@ -280,12 +304,16 @@ For diagnostics, connect USB and open a serial terminal at **115200** baud. Home
 | Chime works, no notification | Check the GPIO3 wiring (radio side); the pulse may be shorter than 500 ms — lower `BELL_BUTTON_SIGNAL_DURATION`. |
 | Random rings | Noise on GPIO3; keep wires short, add a 100 nF capacitor from GPIO3 to GND, and check the receiver's ground. |
 | Device reboots when the chime plays | Weak 5 V supply or bad ground; use a 1 A supply and check the 3.3 V regulator. |
-| Upload fails | Hold **BOOT**, press and release **RESET**, release **BOOT**, then upload again. |
+| USB upload fails | Hold **BOOT**, press and release **RESET**, release **BOOT**, then upload again. |
+| No OTA network port in the Arduino IDE | The device must be connected to WiFi and on the same subnet as the computer; wait a minute; check the serial log for `Starting OTA Server`. |
+| OTA upload fails with an authentication error | Use the OTA password (default `homespan-ota`); if it was changed, use the new password, or connect USB and set a new one with the CLI `O` command. |
+| OTA upload is rejected or the device rolls back | The new sketch must be a HomeSpan sketch and must call `homeSpan.enableOTA()`; check that the partition scheme includes OTA. |
+| OTA sketch does not fit | The OTA app partition is 2 MB; the current firmware uses about 1.5 MB. |
 
 ## Notes and limitations
 
 - **No camera and no video.** HomeKit sees a doorbell only. For video, see [VideoDoorbell](https://github.com/DroneTales/VideoDoorbell).
-- **No OTA.** The Huge APP partition has no OTA slot; updates are via USB.
+- **OTA updates** use the No FS 4MB (2MB APP x2) partition scheme; the OTA app partition is 2 MB, and the current firmware uses about 75% of it.
 - **No schematic.** PCB layouts vary between doorbell models; identify the trace yourself.
 - The receiver is a 3 V board; the ESP32-C3 is not 5 V tolerant.
 - The local chime is off by default after flashing or a factory reset.

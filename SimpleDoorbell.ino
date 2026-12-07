@@ -10,7 +10,7 @@
 //   - Flash Mode: QIO
 //   - Flash Size: 4MB (32Mb)
 //   - JTAG Adapter: Disabled
-//   - Partition Scheme: Huge APP (3MB No OTA/1MB SPIFFS)
+//   - Partition Scheme: No FS 4MB (2MB APPx2)
 //   - Upload Speed: 921600
 //   - Zigbee Mode: Disabled
 //   - Programmer: Esptool
@@ -200,6 +200,7 @@ void setup()
     homeSpan.setControlPin(CONTROL_PIN);
     homeSpan.setStatusPin(STATUS_LED_PIN);
     homeSpan.setPairingCode("51234594");
+    homeSpan.enableOTA();
     homeSpan.begin(Category::Bridges, "DroneTales Simple Doorbell Bridge");
 
     // Build device's serial number.
