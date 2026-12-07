@@ -2,49 +2,51 @@
 
 ![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform: ESP32-C3](https://img.shields.io/badge/platform-ESP32--C3-informational)
-![HomeSpan: 2.x](https://img.shields.io/badge/HomeSpan-2.x-success)
+![Connectivity: 433 MHz + Wi-Fi](https://img.shields.io/badge/connectivity-433%20MHz%20%2B%20Wi--Fi-informational)
+![Firmware: HomeSpan](https://img.shields.io/badge/firmware-HomeSpan-success)
+![OTA: enabled](https://img.shields.io/badge/OTA-enabled-success)
+![Apple Home: HomeKit](https://img.shields.io/badge/Apple%20Home-HomeKit-success)
 
-Turn an inexpensive 433 MHz wireless doorbell into a native **Apple HomeKit** doorbell with an **ESP32-C3 SuperMini** and **[HomeSpan](https://github.com/HomeSpan/HomeSpan)**. No HomeBridge, no Raspberry Pi, no cloud service.
+Here you will find the firmware and build guide for a DIY doorbell compatible with Apple Home. It turns an inexpensive 433 MHz wireless doorbell into a native HomeKit accessory with an ESP32-C3 SuperMini and HomeSpan: doorbell notifications, HomePod sound and a local chime you can mute from the Home app. No camera, no Homebridge; for the camera variant, see [VideoDoorbell](https://github.com/DroneTales/VideoDoorbell). Questions are welcome in my [Telegram channel](https://t.me/drone_tales).
 
-The doorbell appears in Apple Home as a real doorbell: your iPhone gets a doorbell notification, and a HomePod can play the doorbell sound. The original chime remains available and can be enabled or muted from the Home app. There is no camera and no video stream — for the camera variant, see [VideoDoorbell](https://github.com/DroneTales/VideoDoorbell).
+<img width="1280" height="640" alt="Simple Doorbell for Apple Home" src=".github/social-preview.png" />
 
-> **Video walkthrough:** [Apple Home: A Smart Doorbell — Cheap and Cheerful](https://youtu.be/UexestUQARw) — Russian audio, English subtitles available.
+**Components used**
 
-<p align="center">
-  <img width="100%" alt="Simple Doorbell for Apple Home" src=".github/social-preview.png" />
-</p>
+- Wireless doorbell (433 MHz, 2×AA receiver, 12 V transmitter; any model with a discrete chime trigger) - 1 pc.
+- ESP32-C3 SuperMini (ESP32C3FN4, 4 MB flash) - 1 pc.
+- 5 V 1 A USB power supply (phone charger and USB cable) - 1 pc.
+- Hookup wire - 4 thin wires: signal in, signal out, 3.3 V, GND.
+- Double-sided tape - as needed.
 
-## Contents
+**Tools**
 
-- [Overview](#overview)
-- [Features](#features)
-- [How it works](#how-it-works)
-- [Bill of materials](#bill-of-materials)
-- [Hardware modification](#hardware-modification)
-- [Firmware](#firmware)
-- [HomeKit setup](#homekit-setup)
-- [Using the doorbell](#using-the-doorbell)
-- [Troubleshooting](#troubleshooting)
-- [Notes and limitations](#notes-and-limitations)
-- [Project layout](#project-layout)
-- [See also](#see-also)
-- [License](#license)
+- Soldering iron, sharp knife or cutter, multimeter. An oscilloscope helps to find the trigger trace.
 
-## Overview
+**Arduino libraries used**
 
-A cheap wireless doorbell consists of a battery-powered 433 MHz transmitter button and a receiver with a radio section, a sound chip and a speaker. This project keeps the transmitter and the sound chip, replaces the receiver's brain with an ESP32-C3, and exposes the doorbell to Apple Home over WiFi.
+- esp32 by Espressif Systems (board) 3.3.12
+- HomeSpan 2.1.8
 
-The ESP32 detects the receiver's ring pulse, reports it to HomeKit, and can trigger the original chime. The local chime can be enabled or disabled from the Home app, and the state survives reboots.
+**Arduino IDE settings**
 
-| Item | Details |
-|---|---|
-| **MCU** | ESP32-C3 SuperMini (ESP32C3FN4), 4 MB flash |
-| **Radio** | 433 MHz wireless doorbell (12 V transmitter, 3 V receiver) |
-| **Power** | 5 V USB (1 A); receiver powered from the ESP's 3.3 V rail |
-| **Firmware** | Arduino C++, HomeSpan 2.x |
-| **HomeKit** | Doorbell service + a switch for the local chime (via a bridge) |
-| **Camera** | None — notifications and HomePod sound only |
-| **Cost** | About $10 in total (as in the video) |
+- Board: ESP32C3 Dev Module
+- ESP CDC On Boot: Enabled
+- CPU Frequency: 80MHz (WiFi)
+- Core Debug Level: None
+- Erase All Flash Before Sketch Upload: Disabled
+- Flash frequency: 80Mhz
+- Flash Mode: QIO
+- Flash Size: 4MB (32Mb)
+- JTAG Adapter: Disabled
+- Partition Scheme: No FS 4MB (2MB APP x2)
+- Upload Speed: 921600
+- Zigbee Mode: Disabled
+- Programmer: Esptool
+
+### Videos
+
+1. [Apple Home: A Smart Doorbell — Cheap and Cheerful](https://youtu.be/UexestUQARw) — the complete build: modifying the receiver, wiring the ESP32-C3, flashing and HomeKit setup. Russian audio, English subtitles available.
 
 ## Features
 
@@ -80,17 +82,6 @@ wireless button ──433 MHz──► receiver radio ──[cut trace]──►
 ```
 
 The ESP is powered from a 5 V USB supply. The receiver board is powered from the ESP's 3.3 V regulator instead of its original 2×AA batteries (the receiver draws about 50 mA).
-
-## Bill of materials
-
-| Part | Notes |
-|---|---|
-| Wireless doorbell | 433 MHz; receiver with 2×AA (3 V) batteries; transmitter with a 12 V battery. Any cheap model with a discrete chime trigger works, but PCB layouts vary. |
-| ESP32-C3 SuperMini | ESP32C3FN4, 4 MB flash. |
-| 5 V 1 A USB power supply | A phone charger and a USB cable. |
-| Hookup wire | Four thin wires: signal in, signal out, 3.3 V, GND. |
-| Tools | Soldering iron, sharp knife or cutter, multimeter. An oscilloscope helps to find the trigger trace. |
-| Mounting | Double-sided tape; a small cable tie is optional. |
 
 ## Hardware modification
 
@@ -130,30 +121,7 @@ Notes:
 
 ## Firmware
 
-### Build settings
-
-| Setting | Value |
-|---|---|
-| Board | ESP32C3 Dev Module |
-| ESP CDC On Boot | Enabled |
-| CPU Frequency | 80 MHz (WiFi) |
-| Core Debug Level | None |
-| Erase All Flash Before Sketch Upload | Disabled |
-| Flash Frequency | 80 MHz |
-| Flash Mode | QIO |
-| Flash Size | 4 MB (32 Mb) |
-| JTAG Adapter | Disabled |
-| Partition Scheme | No FS 4MB (2MB APP x2) |
-| Upload Speed | 921600 |
-| Zigbee Mode | Disabled |
-| Programmer | Esptool |
-
-### Libraries
-
-- **esp32** by Espressif Systems (board support; tested with 3.3.12)
-- **HomeSpan** (tested with 2.1.8; HomeSpan 2.x is required)
-
-Both are available in the Arduino IDE Library Manager. The compiled firmware uses about 1.5 MB of the 2 MB OTA partition (75%) and 51 KB of RAM.
+The sketch uses HomeSpan 2.x and the ESP32 core. The compiled firmware uses about 1.5 MB of the 2 MB OTA partition (75%) and 51 KB of RAM.
 
 ### Flashing
 
@@ -334,6 +302,7 @@ For diagnostics, connect USB and open a serial terminal at **115200** baud. Home
 ├── README.md
 ├── LICENSE              # GPL-3.0
 └── .github/
+    ├── social-preview.png
     ├── FUNDING.yml
     └── ISSUE_TEMPLATE/
         ├── bug_report.md
@@ -342,7 +311,6 @@ For diagnostics, connect USB and open a serial terminal at **115200** baud. Home
 
 ## See also
 
-- [Video walkthrough](https://youtu.be/UexestUQARw) — English subtitles available.
 - [VideoDoorbell](https://github.com/DroneTales/VideoDoorbell) — the camera variant
 - [HomeSpan](https://github.com/HomeSpan/HomeSpan) — HomeKit implementation for ESP32
 - [Telegram channel](https://t.me/drone_tales)
