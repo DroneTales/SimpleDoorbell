@@ -123,6 +123,8 @@ Notes:
 
 The sketch uses HomeSpan 2.x and the ESP32 core. The compiled firmware uses about 1.5 MB of the 2 MB OTA partition (75%) and 51 KB of RAM.
 
+The firmware version is defined once as `FIRMWARE_VERSION` (`1.0.4.0`) and used in every `FirmwareRevision` characteristic. This is the HAP firmware revision exposed to HomeKit controllers. `homeSpan.setSketchVersion()` additionally publishes it in the HomeSpan mDNS record and serial log; it is not a HomeKit value and does not change what the Home app displays. Bump the constant and create a matching git tag/release for each release.
+
 ### Flashing
 
 1. Open `SimpleDoorbell.ino` in the Arduino IDE.
@@ -156,15 +158,19 @@ Behaviour:
 - A valid ring is a HIGH pulse of at least `BELL_BUTTON_SIGNAL_DURATION` (500 ms); shorter pulses are ignored as noise.
 - The chime is played by a separate task, so HomeSpan keeps polling while it sounds.
 - The HomeKit event is sent on every ring regardless of the chime switch.
-- Repeated valid rings are processed independently; they are not debounced by the chime.
+- Repeated rings are processed independently by design; there is no cooldown.
 
 ### Firmware structure
 
+- `FIRMWARE_VERSION` — single source of the firmware version.
 - `Doorbell` — HomeKit `Service::Doorbell` with a `ProgrammableSwitchEvent` characteristic.
 - `DoorbellSwitch` — HomeKit `Service::Switch`; stores the local chime setting in NVS.
 - `RingInterrupt()` — GPIO3 interrupt handler; measures the pulse, ignores noise shorter than `BELL_BUTTON_SIGNAL_DURATION`, and notifies the chime task.
 - `DoorbellSignalTask()` — FreeRTOS task; waits for a notification and pulses GPIO10 for 250 ms when the chime is enabled.
 - `loop()` — sends the HomeKit doorbell event; the chime itself is handled by the task.
+- `MarkOtaValid()` — polling callback; marks the OTA image valid after the first poll.
+- `IsOtaPending()` — checks whether the running image is still `PENDING_VERIFY`.
+- `Reboot()` — restarts the device; used to trigger OTA rollback.
 
 ### Pairing code
 
@@ -200,6 +206,14 @@ The password must be 1–32 characters. HomeSpan hashes it before use, but the p
 #### Safety checks
 
 With the default `safeLoad` enabled, HomeSpan rejects OTA images that are not HomeSpan sketches. After an OTA reboot, the new sketch must also call `homeSpan.enableOTA()`; if it does not, the device rolls back to the previous firmware. This sketch calls `enableOTA()`, so OTA updates work with these safety checks.
+
+#### Rollback
+
+The sketch includes `SpanRollback.h`, so an OTA image is not marked valid automatically. It stays `PENDING_VERIFY` until `MarkOtaValid()` calls `homeSpan.markSketchOK()` after the first `homeSpan.poll()`.
+
+If the new firmware crashes before that point, the bootloader rolls back to the previous valid firmware on the next reboot. If `xTaskCreate()` fails while the image is still `PENDING_VERIFY`, the sketch calls `Reboot()`, which triggers the same rollback. If it fails on a USB image (or an already valid OTA image), the sketch does not reboot: the interrupt remains attached and HomeKit still receives rings, but the local chime is skipped.
+
+Every firmware uploaded via OTA must include `SpanRollback.h` and call `markSketchOK()`; otherwise the Arduino core validates it before `setup()` and rollback is not possible. USB uploads are not affected. Once the sketch is marked valid, a later crash no longer rolls back.
 
 ## HomeKit setup
 
@@ -281,11 +295,14 @@ For diagnostics, connect USB and open a serial terminal at **115200** baud. Home
 | OTA upload fails with an authentication error | Use the OTA password (default `homespan-ota`); if it was changed, use the new password, or connect USB and set a new one with the CLI `O` command. |
 | OTA upload is rejected or the device rolls back | The new sketch must be a HomeSpan sketch and must call `homeSpan.enableOTA()`; check that the partition scheme includes OTA. |
 | OTA sketch does not fit | The OTA app partition is 2 MB; the current firmware uses about 1.5 MB. |
+| After OTA the device returns to the previous firmware | The new image crashed before `markSketchOK()`, does not call `markSketchOK()`, or does not call `enableOTA()`; check the serial log and the new sketch. |
+| After OTA the device keeps booting a crashing image | The new image does not include `SpanRollback.h`; add it and call `markSketchOK()` after the first poll. |
 
 ## Notes and limitations
 
 - **No camera and no video.** HomeKit sees a doorbell only. For video, see [VideoDoorbell](https://github.com/DroneTales/VideoDoorbell).
 - **OTA updates** use the No FS 4MB (2MB APP x2) partition scheme; the OTA app partition is 2 MB, and the current firmware uses about 75% of it.
+- If the chime task cannot be created on a USB or already-valid image, HomeKit notifications still work; only the local chime is skipped.
 - **No schematic.** PCB layouts vary between doorbell models; identify the trace yourself.
 - The receiver is a 3 V board; the ESP32-C3 is not 5 V tolerant.
 - The local chime is off by default after flashing or a factory reset.

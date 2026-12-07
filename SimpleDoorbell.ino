@@ -21,6 +21,14 @@
 
 
 /**************************************************************************************/
+/*                                  Firmware version                                  */
+
+const char* const FIRMWARE_VERSION = "1.0.4.0";
+
+/**************************************************************************************/
+
+
+/**************************************************************************************/
 /*                                  Pins  definition                                  */
 
 // HomeSpan status LED pin.
@@ -228,6 +236,7 @@ void setup()
     homeSpan.setControlPin(CONTROL_PIN);
     homeSpan.setStatusPin(STATUS_LED_PIN);
     homeSpan.setPairingCode("51234594");
+    homeSpan.setSketchVersion(FIRMWARE_VERSION);
     homeSpan.setPollingCallback(MarkOtaValid);
     homeSpan.enableOTA();
     homeSpan.begin(Category::Bridges, "DroneTales Simple Doorbell Bridge");
@@ -244,7 +253,7 @@ void setup()
     new Characteristic::Manufacturer("DroneTales");
     new Characteristic::SerialNumber(Sn);
     new Characteristic::Model("DroneTales Simple Doorbell");
-    new Characteristic::FirmwareRevision("1.0.3.0");
+    new Characteristic::FirmwareRevision(FIRMWARE_VERSION);
     
     // Configure doorbell.
     new SpanAccessory();
@@ -253,7 +262,7 @@ void setup()
     new Characteristic::Manufacturer("DroneTales");
     new Characteristic::SerialNumber(Sn);
     new Characteristic::Model("DroneTales Simple Doorbell");
-    new Characteristic::FirmwareRevision("1.0.3.0");
+    new Characteristic::FirmwareRevision(FIRMWARE_VERSION);
     new Characteristic::Name("Simple Doorbell");
     new Doorbell();
     
@@ -264,7 +273,7 @@ void setup()
     new Characteristic::Manufacturer("DroneTales");
     new Characteristic::SerialNumber(Sn);
     new Characteristic::Model("DroneTales Simple Doorbell");
-    new Characteristic::FirmwareRevision("1.0.3.0");
+    new Characteristic::FirmwareRevision(FIRMWARE_VERSION);
     new Characteristic::Name("Simple Doorbell Sound Switch");
     new DoorbellSwitch();
 
