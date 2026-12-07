@@ -17,6 +17,7 @@
 // =====================================================================================
 
 #include <HomeSpan.h>
+#include "SpanRollback.h"
 
 
 /**************************************************************************************/
@@ -144,7 +145,7 @@ void IRAM_ATTR RingInterrupt()
         uint32_t CurrentMillis = millis(); // We need this to be able to use unsigned values.
         // Set ringing flag if pulse duration is correct.
         IsRinging = ((CurrentMillis - LastMillis) >= BELL_BUTTON_SIGNAL_DURATION);
-        if (IsRinging)
+        if (IsRinging && DoorbellSignalTaskHandle != nullptr)
             // Notify signal task about new event.
             xTaskNotifyFromISR(DoorbellSignalTaskHandle, 0, eNoAction, NULL);
     }
@@ -178,6 +179,33 @@ void DoorbellSignalTask(void* pvParameters)
 
 
 /**************************************************************************************/
+/*                                OTA helper functions                                */
+
+bool IsOtaPending()
+{
+    const esp_partition_t* Running = esp_ota_get_running_partition();
+    esp_ota_img_states_t State;
+    return (Running != nullptr &&
+           esp_ota_get_state_partition(Running, &State) == ESP_OK &&
+           State == ESP_OTA_IMG_PENDING_VERIFY);
+}
+
+void MarkOtaValid()
+{
+    homeSpan.markSketchOK();
+}
+
+void Reboot()
+{
+    Serial.flush();
+    delay(100);
+    ESP.restart();
+}
+
+/**************************************************************************************/
+
+
+/**************************************************************************************/
 /*                                 Arduino  functions                                 */
 
 // Arduino initialization routine.
@@ -200,6 +228,7 @@ void setup()
     homeSpan.setControlPin(CONTROL_PIN);
     homeSpan.setStatusPin(STATUS_LED_PIN);
     homeSpan.setPairingCode("51234594");
+    homeSpan.setPollingCallback(MarkOtaValid);
     homeSpan.enableOTA();
     homeSpan.begin(Category::Bridges, "DroneTales Simple Doorbell Bridge");
 
@@ -240,10 +269,20 @@ void setup()
     new DoorbellSwitch();
 
     // Create and start doorbell signal processing tasks.
-    xTaskCreate(DoorbellSignalTask, "Doorbell Signal Task", 2048, nullptr,
-        tskIDLE_PRIORITY + 1, &DoorbellSignalTaskHandle);
-
-    // Attached the interrupt to the ring signal pin.
+    BaseType_t Res = xTaskCreate(DoorbellSignalTask, "Doorbell Signal Task",
+        2048, nullptr, tskIDLE_PRIORITY + 1, &DoorbellSignalTaskHandle);
+    if (Res != pdPASS)
+    {
+        Serial.println("Failed to create doorbell task");
+        // Reboot only if OTA is pending to rollback to previous
+        // firmware.
+        if (IsOtaPending())
+            Reboot();
+    }
+    
+    // Keep the interrupt attached even if the task was not created:
+    // the ISR still sets IsRinging, so HomeKit gets the event; only the
+    // local chime is skipped.
     attachInterrupt(BELL_BUTTON_PIN, RingInterrupt, CHANGE);
 }
 
