@@ -239,7 +239,7 @@ void setup()
     homeSpan.setSketchVersion(FIRMWARE_VERSION);
     homeSpan.setPollingCallback(MarkOtaValid);
     homeSpan.enableOTA();
-    homeSpan.begin(Category::Bridges, "DroneTales Simple Doorbell Bridge");
+    homeSpan.begin(Category::Bridges, "DroneTales Simple Doorbell Bridge", "Doorbell");
 
     // Build device's serial number.
     char Sn[24];
