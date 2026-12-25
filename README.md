@@ -186,10 +186,12 @@ The default code is **512-34-594** (digits `51234594`), set with `homeSpan.setPa
 
 OTA is enabled with `homeSpan.enableOTA()` in `setup()`, before `homeSpan.begin()`. The sketch uses the **No FS 4MB (2MB APP x2)** partition scheme: two 2 MB application partitions, so OTA writes the inactive one while the current firmware keeps running.
 
+The device's mDNS hostname is **`Doorbell-<accessory ID>`** (the serial log prints it as `HostName: Doorbell-<accessory ID>.local`). `<accessory ID>` is the 12 hex characters of the accessory ID. HomeSpan uses this name for the OTA network port; the Home app display name stays `DroneTales Simple Doorbell Bridge`.
+
 #### Updating over WiFi
 
 1. Power the doorbell and make sure it is connected to the same network as your computer.
-2. In the Arduino IDE, open **Tools → Port** and select the doorbell's **network port**. It appears in the list after the device joins WiFi; it is not a serial port.
+2. In the Arduino IDE, open **Tools → Port** and select the doorbell's **network port** (named `Doorbell-<accessory ID>` after the device joins WiFi). It is not a serial port. After upgrading from a build with the old `HomeSpan-...` hostname, select the new port.
 3. Upload the sketch. On the first OTA upload the IDE asks for the OTA password: **`homespan-ota`**. The IDE keeps the password in memory for the rest of the session.
 4. The device reboots into the new firmware. WiFi credentials and HomeKit pairing are preserved.
 
